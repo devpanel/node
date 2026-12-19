@@ -27,7 +27,7 @@ Versions present: **12, 16, 18, 20, 22, 24, 26, 27**
 
 - 12–20: EOL, kept for compatibility
 - 22, 24, 26: LTS (production-ready)
-- 27: Current (experimental, not for production)
+- 27: Alpha (`node:27.0.0-alpha.0.2.0-bookworm`), tags suffixed with `-alpha` — `27-base-alpha`, `27-aipod-alpha`
 
 ---
 
