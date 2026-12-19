@@ -21,8 +21,10 @@ jobs:
         run: |
           if [[ "${{ github.ref_name }}" == "develop" ]]; then
             echo "IMAGE_TAG=devpanel/nodejs:27-aipod-alpha-rc" >> $GITHUB_ENV
+            echo "BASE_IMAGE=devpanel/nodejs:27-base-alpha-rc" >> $GITHUB_ENV
           else
             echo "IMAGE_TAG=devpanel/nodejs:27-aipod-alpha" >> $GITHUB_ENV
+            echo "BASE_IMAGE=devpanel/nodejs:27-base-alpha" >> $GITHUB_ENV
           fi
 
       - name: Checkout repository
@@ -47,3 +49,4 @@ jobs:
           context: ./27/aipod/
           push: true
           tags: ${{ env.IMAGE_TAG }}
+          build-args: BASE_IMAGE=${{ env.BASE_IMAGE }}

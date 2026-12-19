@@ -1,4 +1,5 @@
-FROM devpanel/nodejs:27-base-alpha
+ARG BASE_IMAGE=devpanel/nodejs:27-base-alpha
+FROM ${BASE_IMAGE}
 
 #== AI SDK + Tailscale layer
 ENV TS_ENABLE=yes

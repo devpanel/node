@@ -58,11 +58,13 @@ jobs:
         if: endsWith(github.ref, '/develop')
         run: |
           echo "IMAGE_TAG=devpanel/nodejs:26-aipod-rc" >> $GITHUB_ENV
+          echo "BASE_IMAGE=devpanel/nodejs:26-base-rc" >> $GITHUB_ENV
 
       - name: Set env to production environment
         if: endsWith(github.ref, '/main')
         run: |
           echo "IMAGE_TAG=devpanel/nodejs:26-aipod" >> $GITHUB_ENV
+          echo "BASE_IMAGE=devpanel/nodejs:26-base" >> $GITHUB_ENV
 
       - name: Checkout repository
         uses: actions/checkout@v3
@@ -86,3 +88,4 @@ jobs:
           context: ./26/aipod/
           push: true
           tags: ${{ env.IMAGE_TAG }}
+          build-args: BASE_IMAGE=${{ env.BASE_IMAGE }}
