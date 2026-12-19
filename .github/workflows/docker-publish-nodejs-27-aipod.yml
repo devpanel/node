@@ -10,33 +10,16 @@ on:
     branches:
       - main
       - develop
-  # Auto-rebuild when the base image is updated
-  workflow_run:
-    workflows: ["Docker build and push NodeJs 27"]
-    types:
-      - completed
-    branches:
-      - main
-      - develop
   workflow_dispatch:
 
 jobs:
   docker:
     runs-on: ubuntu-latest
-    # Skip if triggered by a failed base workflow
-    if: >
-      github.event_name != 'workflow_run' ||
-      github.event.workflow_run.conclusion == 'success'
     steps:
 
       - name: Set image tag
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_run" ]]; then
-            BRANCH="${{ github.event.workflow_run.head_branch }}"
-          else
-            BRANCH="${{ github.ref_name }}"
-          fi
-          if [[ "$BRANCH" == "develop" ]]; then
+          if [[ "${{ github.ref_name }}" == "develop" ]]; then
             echo "IMAGE_TAG=devpanel/nodejs:27-aipod-alpha-rc" >> $GITHUB_ENV
           else
             echo "IMAGE_TAG=devpanel/nodejs:27-aipod-alpha" >> $GITHUB_ENV

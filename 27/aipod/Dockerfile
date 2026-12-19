@@ -1,4 +1,4 @@
-FROM devpanel/nodejs:27-base
+FROM devpanel/nodejs:27-base-alpha
 
 #== AI SDK + Tailscale layer
 ENV TS_ENABLE=yes
