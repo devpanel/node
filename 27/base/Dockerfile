@@ -1,4 +1,5 @@
-FROM node:27-bookworm
+# FROM node:27-bookworm
+FROM node:27.0.0-alpha.0.2.0-bookworm
 
 #== Arguments
 ARG CODESERVER_VERSION="4.99.4"
