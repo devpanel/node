@@ -37,9 +37,9 @@ jobs:
             BRANCH="${{ github.ref_name }}"
           fi
           if [[ "$BRANCH" == "develop" ]]; then
-            echo "IMAGE_TAG=devpanel/nodejs:27-aipod-rc" >> $GITHUB_ENV
+            echo "IMAGE_TAG=devpanel/nodejs:27-aipod-alpha-rc" >> $GITHUB_ENV
           else
-            echo "IMAGE_TAG=devpanel/nodejs:27-aipod" >> $GITHUB_ENV
+            echo "IMAGE_TAG=devpanel/nodejs:27-aipod-alpha" >> $GITHUB_ENV
           fi
 
       - name: Checkout repository
