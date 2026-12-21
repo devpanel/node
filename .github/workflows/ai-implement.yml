@@ -1,0 +1,51 @@
+name: AI Implement from Issue
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+jobs:
+  implement:
+    runs-on: ubuntu-latest
+    # Trigger: issue labeled "ai-task", OR comment "/implement" on an issue
+    if: |
+      (github.event_name == 'issues' && github.event.label.name == 'ai-task') ||
+      (github.event_name == 'issue_comment' &&
+       contains(github.event.comment.body, '/implement') &&
+       github.event.issue.pull_request == null)
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          ref: develop
+          fetch-depth: 0
+
+      - name: Run Claude to implement issue
+        uses: anthropics/claude-code-action@beta
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          model: claude-sonnet-4-6
+          prompt: |
+            You are a software engineer working on the DevPanel Node.js Docker images repo.
+            Read CLAUDE.md first to understand the project conventions.
+
+            GitHub Issue #${{ github.event.issue.number }}:
+            Title: ${{ github.event.issue.title }}
+            Body: ${{ github.event.issue.body }}
+
+            Instructions:
+            1. Create a new branch named: feature/issue-${{ github.event.issue.number }}
+            2. Implement the changes described in the issue, following CLAUDE.md conventions exactly
+            3. Commit with message: "feat: <short description> (closes #${{ github.event.issue.number }})"
+            4. Push the branch
+            5. Create a pull request targeting the develop branch with:
+               - Title: same as issue title
+               - Body: "Closes #${{ github.event.issue.number }}\n\n## Changes\n<describe what you did>"
+               - Label: ai-task
+               - Label: ai-review-round-0

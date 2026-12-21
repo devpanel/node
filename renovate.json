@@ -1,0 +1,45 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:base"],
+  "baseBranches": ["develop"],
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "matchManagers": ["dockerfile"],
+      "matchPackageNames": ["node"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "groupName": "Node 26 patch/minor",
+      "allowedVersions": "/^26\\./",
+      "automerge": false
+    },
+    {
+      "matchManagers": ["dockerfile"],
+      "matchPackageNames": ["node"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchPackagePatterns": [
+        "^@anthropic-ai/",
+        "^openai",
+        "^@google/",
+        "^@ai-sdk/",
+        "^ai$",
+        "langchain",
+        "openclaw"
+      ],
+      "groupName": "AI SDKs",
+      "automerge": false
+    }
+  ],
+  "regexManagers": [
+    {
+      "fileMatch": ["^\\d+/base/Dockerfile$", "^\\d+/aipod/Dockerfile$"],
+      "matchStrings": ["ARG CODESERVER_VERSION=\"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "coder/code-server",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$"
+    }
+  ]
+}
