@@ -1,0 +1,31 @@
+name: Claude Code Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+
+      - name: Claude PR review
+        uses: anthropics/claude-code-action@beta
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          model: claude-sonnet-4-6
+          prompt: |
+            Review this pull request for the DevPanel Node.js Docker images repo.
+            Check for:
+            - Dockerfile best practices (layer caching, --no-install-recommends, cleanup apt cache)
+            - Consistency with the Node 26 base standard (ENV vars, apt packages, Rust, pnpm/yarn/corepack)
+            - CI workflow correctness (branch conditions, needs: dependencies, build-args passing)
+            - Security issues (running as root unnecessarily, exposed secrets, insecure curl pipes)
+            - Missing files when adding a new Node version (Dockerfile, entrypoint, readme, CI workflow)
+            Post findings as inline PR review comments. Be concise.
