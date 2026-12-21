@@ -3,6 +3,12 @@ FROM ${BASE_IMAGE}
 
 #== AI SDK + Tailscale layer
 ENV TS_ENABLE=yes
+# AI API keys — pass at runtime, never bake values into the image
+ENV ANTHROPIC_API_KEY=""
+ENV OPENAI_API_KEY=""
+ENV GEMINI_API_KEY=""
+ENV XAI_API_KEY=""
+ENV LANGCHAIN_API_KEY=""
 
 USER root
 
