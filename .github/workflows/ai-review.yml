@@ -1,0 +1,139 @@
+name: AI Review Loop
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+  pull_request_review:
+    types: [submitted]
+
+jobs:
+  # ── Job 1: Reviewer (Opus) reviews the PR ──────────────────────────────────
+  review:
+    runs-on: ubuntu-latest
+    if: |
+      contains(github.event.pull_request.labels.*.name, 'ai-task') &&
+      (github.event_name == 'pull_request') &&
+      github.event.pull_request.base.ref == 'develop'
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Claude Opus reviews the PR
+        uses: anthropics/claude-code-action@beta
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          model: claude-opus-4-7
+          prompt: |
+            You are a senior DevOps engineer reviewing a PR for the DevPanel Node.js Docker images repo.
+            Read CLAUDE.md first to understand conventions.
+
+            Review PR #${{ github.event.pull_request.number }} strictly for:
+            1. Dockerfile best practices (layer caching, --no-install-recommends, apt cache cleanup)
+            2. Consistency with the Node 26 base standard (all required ENV vars, correct apt packages, Rust, pnpm/corepack)
+            3. CI workflow correctness (branch conditions, needs: ordering, build-args for aipod)
+            4. Security (no unnecessary root, no hardcoded secrets, safe curl pipes)
+            5. Missing files (if adding a new Node version: Dockerfile + entrypoint + readme + 2 CI workflows)
+
+            Submit a formal GitHub PR review:
+            - If everything looks correct: APPROVE with a brief summary
+            - If there are issues: REQUEST_CHANGES with specific inline comments on the exact lines
+
+            Be strict but fair. Only block for real issues, not style preferences.
+
+  # ── Job 2: Implementer fixes review comments ────────────────────────────────
+  fix-review:
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'pull_request_review' &&
+      github.event.review.state == 'changes_requested' &&
+      contains(github.event.pull_request.labels.*.name, 'ai-task')
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - name: Check iteration count
+        id: iterations
+        run: |
+          LABELS="${{ join(github.event.pull_request.labels.*.name, ' ') }}"
+          ROUND=0
+          for i in 0 1 2 3 4 5; do
+            if echo "$LABELS" | grep -q "ai-review-round-$i"; then
+              ROUND=$i
+            fi
+          done
+          echo "current_round=$ROUND" >> $GITHUB_OUTPUT
+          if [ "$ROUND" -ge 5 ]; then
+            echo "max_reached=true" >> $GITHUB_OUTPUT
+          else
+            echo "max_reached=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Flag for human review if max iterations reached
+        if: steps.iterations.outputs.max_reached == 'true'
+        run: |
+          gh pr edit ${{ github.event.pull_request.number }} \
+            --add-label "needs-human-review" \
+            --remove-label "ai-task"
+          gh pr comment ${{ github.event.pull_request.number }} \
+            --body "⚠️ Reached maximum AI review iterations (5). Please review manually."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Claude Sonnet fixes review comments
+        if: steps.iterations.outputs.max_reached == 'false'
+        uses: anthropics/claude-code-action@beta
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          model: claude-sonnet-4-6
+          prompt: |
+            You are fixing review feedback on PR #${{ github.event.pull_request.number }}.
+            Read CLAUDE.md first.
+
+            The reviewer (round ${{ steps.iterations.outputs.current_round }}) requested changes.
+            Read all review comments on this PR carefully and fix every issue mentioned.
+
+            After fixing:
+            1. Commit with: "fix: address review comments (round ${{ steps.iterations.outputs.current_round }})"
+            2. Push to the same branch (do NOT create a new PR)
+
+      - name: Advance round label
+        if: steps.iterations.outputs.max_reached == 'false'
+        run: |
+          CURRENT=${{ steps.iterations.outputs.current_round }}
+          NEXT=$((CURRENT + 1))
+          gh pr edit ${{ github.event.pull_request.number }} \
+            --remove-label "ai-review-round-$CURRENT" \
+            --add-label "ai-review-round-$NEXT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ── Job 3: Auto-merge when Opus approves ────────────────────────────────────
+  auto-merge:
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'pull_request_review' &&
+      github.event.review.state == 'approved' &&
+      contains(github.event.pull_request.labels.*.name, 'ai-task')
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Enable auto-merge (squash)
+        run: |
+          gh pr merge ${{ github.event.pull_request.number }} \
+            --squash \
+            --auto \
+            --delete-branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

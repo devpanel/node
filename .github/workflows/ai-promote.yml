@@ -1,0 +1,84 @@
+name: Promote develop to main
+
+on:
+  push:
+    branches:
+      - develop
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: read
+
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+
+      - name: Wait for all CI workflows on develop to pass
+        id: ci-check
+        run: |
+          SHA="${{ github.sha }}"
+          echo "Checking CI status for $SHA..."
+          sleep 30
+
+          # Poll until all checks complete (max 20 min)
+          for i in $(seq 1 40); do
+            STATUS=$(gh api repos/${{ github.repository }}/commits/$SHA/check-runs \
+              --jq '[.check_runs[] | select(.name != "Promote develop to main")] |
+                    if length == 0 then "pending"
+                    elif all(.[]; .conclusion == "success") then "success"
+                    elif any(.[]; .conclusion == "failure" or .conclusion == "cancelled") then "failure"
+                    else "pending" end')
+            echo "Round $i: $STATUS"
+            if [ "$STATUS" == "success" ]; then
+              echo "result=success" >> $GITHUB_OUTPUT
+              exit 0
+            elif [ "$STATUS" == "failure" ]; then
+              echo "result=failure" >> $GITHUB_OUTPUT
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "result=timeout" >> $GITHUB_OUTPUT
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create PR develop → main
+        if: steps.ci-check.outputs.result == 'success'
+        run: |
+          # Collect merged PRs since last promotion
+          LAST_MAIN=$(gh api repos/${{ github.repository }}/commits \
+            --field sha=main --jq '.[0].sha' 2>/dev/null || echo "")
+
+          if [ -n "$LAST_MAIN" ]; then
+            CHANGELOG=$(git log --oneline $LAST_MAIN..HEAD --no-merges | head -20)
+          else
+            CHANGELOG=$(git log --oneline -20 --no-merges)
+          fi
+
+          gh pr create \
+            --base main \
+            --head develop \
+            --title "Release: promote develop → main ($(date -u +%Y-%m-%d))" \
+            --body "## Changes in this release
+
+          $CHANGELOG
+
+          ---
+          ✅ All CI checks passed on \`develop\`.
+          👤 Requires manual review and approval before merge." \
+            --label "release" \
+            || echo "PR already exists or no changes to promote."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Notify CI failure
+        if: steps.ci-check.outputs.result == 'failure'
+        run: |
+          echo "::warning::CI failed on develop — promotion to main skipped."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

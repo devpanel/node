@@ -1,0 +1,67 @@
+name: Auto-add new Node.js major version
+
+on:
+  schedule:
+    # Run on the 1st of every month at 09:00 UTC
+    - cron: "0 9 1 * *"
+  workflow_dispatch:
+
+jobs:
+  check-and-add:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Get latest Node.js major versions from Docker Hub
+        id: check
+        run: |
+          # Fetch all available node tags and extract even major versions >= 26
+          TAGS=$(curl -s "https://registry.hub.docker.com/v2/repositories/library/node/tags/?page_size=100&name=-bookworm" \
+            | jq -r '.results[].name' \
+            | grep -E '^[0-9]+-bookworm$' \
+            | sed 's/-bookworm//' \
+            | sort -n -u)
+
+          EXISTING=$(ls -d */ | grep -E '^[0-9]+/$' | sed 's|/||' | sort -n)
+          MAX_EXISTING=$(echo "$EXISTING" | tail -1)
+
+          NEW_VERSION=""
+          for v in $TAGS; do
+            # Only even major versions (LTS cadence), newer than current max
+            if (( v % 2 == 0 && v > MAX_EXISTING )); then
+              NEW_VERSION=$v
+              break
+            fi
+          done
+
+          echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
+          echo "max_existing=$MAX_EXISTING" >> $GITHUB_OUTPUT
+
+      - name: Run Claude to scaffold new version
+        if: steps.check.outputs.new_version != ''
+        uses: anthropics/claude-code-action@beta
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          model: claude-sonnet-4-6
+          prompt: |
+            A new Node.js major version ${{ steps.check.outputs.new_version }} is available on Docker Hub.
+            The current highest version in this repo is ${{ steps.check.outputs.max_existing }}.
+
+            Follow the CLAUDE.md instructions exactly to add Node ${{ steps.check.outputs.new_version }}:
+            1. Copy 26/base/Dockerfile → ${{ steps.check.outputs.new_version }}/base/Dockerfile, change the FROM line to node:${{ steps.check.outputs.new_version }}-bookworm
+            2. Copy 26/base/scripts/docker-entrypoint.sh → ${{ steps.check.outputs.new_version }}/base/scripts/docker-entrypoint.sh (no changes)
+            3. Copy 26/aipod/Dockerfile → ${{ steps.check.outputs.new_version }}/aipod/Dockerfile, update ARG BASE_IMAGE default and FROM
+            4. Copy 26/aipod/scripts/docker-entrypoint.sh → ${{ steps.check.outputs.new_version }}/aipod/scripts/docker-entrypoint.sh, update TS_HOSTNAME default
+            5. Create ${{ steps.check.outputs.new_version }}/readme.md following the style of 26/readme.md
+            6. Copy .github/workflows/docker-publish-nodejs-26-base.yml → docker-publish-nodejs-${{ steps.check.outputs.new_version }}-base.yml, replace 26 with ${{ steps.check.outputs.new_version }}
+            7. Copy .github/workflows/docker-publish-nodejs-26-aipod.yml → docker-publish-nodejs-${{ steps.check.outputs.new_version }}-aipod.yml, replace 26 with ${{ steps.check.outputs.new_version }}
+            8. Update CLAUDE.md versions list to include ${{ steps.check.outputs.new_version }}
+
+            After creating all files, commit them with message:
+            "feat: add Node ${{ steps.check.outputs.new_version }} base and aipod images"
+
+            Then create a pull request targeting the develop branch with title:
+            "Add Node.js ${{ steps.check.outputs.new_version }} support"
