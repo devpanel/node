@@ -29,7 +29,9 @@ jobs:
           for i in $(seq 1 40); do
             STATUS=$(gh api repos/${{ github.repository }}/commits/$SHA/check-runs \
               --jq '[.check_runs[] | select(.name != "Promote develop to main")] |
+                    group_by(.name) | map(sort_by(.started_at) | last) |
                     if length == 0 then "success"
+                    elif any(.[]; .status != "completed") then "pending"
                     elif all(.[]; .conclusion == "success") then "success"
                     elif any(.[]; .conclusion == "failure" or .conclusion == "cancelled") then "failure"
                     else "pending" end')
