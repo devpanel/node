@@ -9,11 +9,11 @@ on:
 jobs:
   implement:
     runs-on: ubuntu-latest
-    # Trigger: issue labeled "ai-task", OR comment "/implement" on an issue
+    # Trigger: issue labeled "ai-task", OR comment "@claude" on an issue
     if: |
       (github.event_name == 'issues' && github.event.label.name == 'ai-task') ||
       (github.event_name == 'issue_comment' &&
-       contains(github.event.comment.body, '/implement') &&
+       contains(github.event.comment.body, '@claude') &&
        github.event.issue.pull_request == null)
     permissions:
       id-token: write
@@ -39,17 +39,12 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           model: claude-sonnet-4-6
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          prompt: |
+          label_trigger: ai-task
+          trigger_phrase: "@claude"
+          system_prompt: |
             You are a software engineer working on the DevPanel Node.js Docker images repo.
             Read CLAUDE.md first to understand the project conventions.
-
-            GitHub Issue #${{ github.event.issue.number }}:
-            Title: ${{ github.event.issue.title }}
-            Body: ${{ github.event.issue.body }}
-
-            Instructions:
+            When implementing an issue:
             1. Create a new branch named: feature/issue-${{ github.event.issue.number }}
             2. Implement the changes described in the issue, following CLAUDE.md conventions exactly
             3. Commit with message: "feat: <short description> (closes #${{ github.event.issue.number }})"
@@ -59,3 +54,5 @@ jobs:
                - Body: "Closes #${{ github.event.issue.number }}\n\n## Changes\n<describe what you did>"
                - Label: ai-task
                - Label: ai-review-round-0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
