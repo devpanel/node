@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=devpanel/nodejs:24-base
+ARG BASE_IMAGE=devpanel/nodejs:26-base
 FROM ${BASE_IMAGE}
 
 #== AI SDK + Tailscale layer
