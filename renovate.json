@@ -1,6 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:base"],
+  "schedule": ["every week on monday"],
+  "timezone": "Asia/Ho_Chi_Minh",
   "baseBranches": ["develop"],
   "labels": ["dependencies"],
   "packageRules": [

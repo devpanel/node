@@ -41,11 +41,35 @@ jobs:
             4. Security (no unnecessary root, no hardcoded secrets, safe curl pipes)
             5. Missing files (if adding a new Node version: Dockerfile + entrypoint + readme + 2 CI workflows)
 
-            Submit a formal GitHub PR review:
-            - If everything looks correct: APPROVE with a brief summary
-            - If there are issues: REQUEST_CHANGES with specific inline comments on the exact lines
+            End your comment with exactly one of these lines:
+            REVIEW_DECISION: APPROVE
+            REVIEW_DECISION: REQUEST_CHANGES
 
             Be strict but fair. Only block for real issues, not style preferences.
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+
+      - name: Submit formal GitHub PR review
+        run: |
+          PR_NUM=${{ github.event.pull_request.number }}
+
+          # Get Claude's latest comment on the PR
+          COMMENT=$(gh pr view $PR_NUM --json comments \
+            --jq '[.comments[] | select(.author.login | test("claude|github-actions"; "i"))] | last | .body' \
+            2>/dev/null || echo "")
+
+          if echo "$COMMENT" | grep -q "REVIEW_DECISION: APPROVE"; then
+            echo "Submitting APPROVE review"
+            gh pr review $PR_NUM --approve \
+              --body "✅ AI review passed. Auto-approving for merge."
+          elif echo "$COMMENT" | grep -q "REVIEW_DECISION: REQUEST_CHANGES"; then
+            echo "Submitting REQUEST_CHANGES review"
+            BODY=$(echo "$COMMENT" | sed 's/REVIEW_DECISION: REQUEST_CHANGES//')
+            gh pr review $PR_NUM --request-changes \
+              --body "$BODY"
+          else
+            echo "No REVIEW_DECISION found in comment, skipping formal review."
+          fi
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
 

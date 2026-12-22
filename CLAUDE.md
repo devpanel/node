@@ -122,6 +122,82 @@ Each version has its own workflow at `.github/workflows/docker-publish-nodejs-<v
 
 ---
 
+## AI Agent Pipeline
+
+Tasks are automated end-to-end via GitHub Actions. No manual coding needed for routine changes.
+
+### Triggering a task
+
+1. Create a GitHub Issue describing the work clearly
+2. Add label **`ai-task`** — pipeline starts automatically
+3. Or comment **`@claude`** on any existing issue to re-trigger
+
+### Full flow
+
+```
+Issue + label "ai-task"  (or comment "@claude")
+   │
+   ▼ ai-implement.yml  — Claude Sonnet
+     Checkout main → create branch claude/issue-<N>-<date>
+     Implement changes → commit → push
+     Create PR → develop  [labels: ai-task, ai-review-round-0]
+   │
+   ▼ ai-review.yml  — Claude Opus
+     Review PR for Dockerfile best practices, security, consistency
+     Post comment ending with REVIEW_DECISION: APPROVE or REQUEST_CHANGES
+     Submit formal GitHub PR review (approve / request-changes)
+   │
+   ├─ REQUEST_CHANGES → Claude Sonnet fixes → push to same branch
+   │  Label advances: ai-review-round-1, round-2 ... (max 5 rounds)
+   │  After round 5 → label "needs-human-review" → stop
+   │
+   └─ APPROVE → auto-merge squash → develop (branch deleted)
+                    │
+                    ▼ ai-promote.yml
+               Wait for CI on develop to pass
+               Create PR develop → main  [label: release]
+                    │
+                    └─ manual review + merge by human
+```
+
+### Workflow files
+
+| File | Model | Purpose |
+|---|---|---|
+| `ai-implement.yml` | Sonnet 4.6 | Read issue → write code → push branch → create PR |
+| `ai-review.yml` | Opus 4.7 / Sonnet 4.6 | Review PR → fix loop → auto-merge on approve |
+| `ai-promote.yml` | — | After CI passes on develop → PR to main |
+| `claude-review.yml` | Opus 4.7 | Review all PRs (manual ones too) |
+| `claude-new-node-version.yml` | Sonnet 4.6 | Monthly: detect new Node major → add version |
+
+### Required secrets
+
+| Secret | Purpose |
+|---|---|
+| `ANTHROPIC_API_KEY` | Anthropic API access for all Claude steps |
+| `PAT_TOKEN` | Personal Access Token with `workflows` scope — allows pushing workflow files |
+| `DOCKERHUB_USERNAME` | Docker Hub publish |
+| `DOCKERHUB_TOKEN` | Docker Hub publish |
+
+### Branch conventions
+
+- AI branches: `claude/issue-<N>-<YYYYMMDD>-<HHMM>`
+- AI PRs target: `develop`
+- Promotion PRs: `develop → main`
+- AI branches created from: `main`
+
+### Labels used by pipeline
+
+| Label | Meaning |
+|---|---|
+| `ai-task` | Trigger implement + review loop |
+| `ai-review-round-N` | Current review iteration (0–5) |
+| `needs-human-review` | AI gave up after 5 rounds |
+| `release` | Promote PR develop → main |
+| `dependencies` | Renovate dependency update |
+
+---
+
 ## cSpell false positives
 
 Warnings like "Unknown word" in Dockerfiles for `dpkg`, `getent`, `adduser`, `usermod`, `NOPASSWD`, `rustup`, `rustc`, `RUSTUP`, `libpq`, `dnsutils`, `procps`, `tlsv` are cSpell false positives — these are valid Linux/Rust commands, ignore them.
