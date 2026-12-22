@@ -24,9 +24,9 @@ jobs:
     steps:
       - uses: actions/checkout@v3
         with:
-          ref: develop
+          ref: main
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.PAT_TOKEN }}
 
       - name: Configure git
         run: |
@@ -37,15 +37,17 @@ jobs:
         uses: anthropics/claude-code-action@beta
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          github_token: ${{ secrets.GITHUB_TOKEN }}
+          github_token: ${{ secrets.PAT_TOKEN }}
           model: claude-sonnet-4-6
           label_trigger: ai-task
           trigger_phrase: "@claude"
-          system_prompt: |
+          base_branch: develop
+          allowed_tools: "Edit,MultiEdit,Glob,Grep,LS,Read,Write,Bash(git add:*),Bash(git commit:*),Bash(git push:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git rm:*),Bash(git checkout:*),Bash(gh pr create:*),Bash(gh pr edit:*),Bash(gh label list:*)"
+          custom_instructions: |
             You are a software engineer working on the DevPanel Node.js Docker images repo.
             Read CLAUDE.md first to understand the project conventions.
             When implementing an issue:
-            1. Create a new branch named: feature/issue-${{ github.event.issue.number }}
+            1. Create a new branch named: feature/issue-${{ github.event.issue.number }} based on main
             2. Implement the changes described in the issue, following CLAUDE.md conventions exactly
             3. Commit with message: "feat: <short description> (closes #${{ github.event.issue.number }})"
             4. Push the branch
@@ -55,4 +57,4 @@ jobs:
                - Label: ai-task
                - Label: ai-review-round-0
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
