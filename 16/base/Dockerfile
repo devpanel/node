@@ -1,6 +1,6 @@
 FROM node:16-bookworm
 #== Arguments
-ARG CODESERVER_VERSION="4.99.4"
+ARG CODESERVER_VERSION="4.151.0"
 #== Default Environments
 ENV APP_ROOT=/var/www/html/
 ENV USER=www
