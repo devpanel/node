@@ -26,6 +26,7 @@ jobs:
         uses: anthropics/claude-code-action@beta
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           model: claude-opus-4-7
           prompt: |
             You are a senior DevOps engineer reviewing a PR for the DevPanel Node.js Docker images repo.
@@ -96,6 +97,7 @@ jobs:
         uses: anthropics/claude-code-action@beta
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           model: claude-sonnet-4-6
           prompt: |
             You are fixing review feedback on PR #${{ github.event.pull_request.number }}.
