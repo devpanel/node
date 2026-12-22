@@ -27,7 +27,7 @@ jobs:
           echo "IMAGE_TAG=devpanel/nodejs:26-base" >> $GITHUB_ENV
 
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v2
@@ -67,7 +67,7 @@ jobs:
           echo "BASE_IMAGE=devpanel/nodejs:26-base" >> $GITHUB_ENV
 
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v2
