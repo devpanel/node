@@ -30,13 +30,11 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.PAT_TOKEN }}
           model: claude-opus-4-7
-        env:
-          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
-          prompt: |
-            You are a senior DevOps engineer reviewing a PR for the DevPanel Node.js Docker images repo.
+          direct_prompt: |
+            You are a senior DevOps engineer reviewing PR #${{ github.event.pull_request.number }} for the DevPanel Node.js Docker images repo.
             Read CLAUDE.md first to understand conventions.
 
-            Review PR #${{ github.event.pull_request.number }} strictly for:
+            Review strictly for:
             1. Dockerfile best practices (layer caching, --no-install-recommends, apt cache cleanup)
             2. Consistency with the Node 26 base standard (all required ENV vars, correct apt packages, Rust, pnpm/corepack)
             3. CI workflow correctness (branch conditions, needs: ordering, build-args for aipod)
@@ -48,6 +46,8 @@ jobs:
             - If there are issues: REQUEST_CHANGES with specific inline comments on the exact lines
 
             Be strict but fair. Only block for real issues, not style preferences.
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
 
   # ── Job 2: Implementer fixes review comments ────────────────────────────────
   fix-review:
@@ -109,9 +109,7 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.PAT_TOKEN }}
           model: claude-sonnet-4-6
-        env:
-          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
-          prompt: |
+          direct_prompt: |
             You are fixing review feedback on PR #${{ github.event.pull_request.number }}.
             Read CLAUDE.md first.
 
@@ -121,6 +119,8 @@ jobs:
             After fixing:
             1. Commit with: "fix: address review comments (round ${{ steps.iterations.outputs.current_round }})"
             2. Push to the same branch (do NOT create a new PR)
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
 
       - name: Advance round label
         if: steps.iterations.outputs.max_reached == 'false'
