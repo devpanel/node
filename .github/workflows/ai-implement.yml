@@ -26,6 +26,12 @@ jobs:
         with:
           ref: develop
           fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Run Claude to implement issue
         uses: anthropics/claude-code-action@beta
@@ -33,6 +39,8 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           model: claude-sonnet-4-6
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             You are a software engineer working on the DevPanel Node.js Docker images repo.
             Read CLAUDE.md first to understand the project conventions.
