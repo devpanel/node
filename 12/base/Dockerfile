@@ -1,4 +1,4 @@
-FROM node:12.12-buster
+FROM node:12.22-buster
 
 #== Arguments
 ARG CODESERVER_VERSION="4.99.4"
