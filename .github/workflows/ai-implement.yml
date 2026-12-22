@@ -58,3 +58,33 @@ jobs:
                - Label: ai-review-round-0
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
+
+      - name: Create PR to develop
+        run: |
+          ISSUE_NUM=${{ github.event.issue.number }}
+          ISSUE_TITLE="${{ github.event.issue.title }}"
+
+          # Find branch Claude created for this issue
+          BRANCH=$(git ls-remote --heads origin "claude/issue-${ISSUE_NUM}-*" \
+            | awk '{print $2}' | sed 's|refs/heads/||' | sort -r | head -1)
+
+          if [ -z "$BRANCH" ]; then
+            echo "No claude branch found for issue #${ISSUE_NUM}, skipping PR creation."
+            exit 0
+          fi
+
+          echo "Creating PR from $BRANCH → develop"
+
+          gh pr create \
+            --base develop \
+            --head "$BRANCH" \
+            --title "$ISSUE_TITLE" \
+            --body "Closes #${ISSUE_NUM}
+
+          ## Changes
+          See commits on branch \`$BRANCH\`." \
+            --label "ai-task" \
+            --label "ai-review-round-0" \
+            || echo "PR already exists, skipping."
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
