@@ -8,8 +8,7 @@
       "matchManagers": ["dockerfile"],
       "matchPackageNames": ["node"],
       "matchUpdateTypes": ["patch", "minor"],
-      "groupName": "Node 26 patch/minor",
-      "allowedVersions": "/^26\\./",
+      "groupName": "Node.js patch/minor",
       "automerge": false
     },
     {
