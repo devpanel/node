@@ -22,16 +22,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.PAT_TOKEN }}
 
       - name: Claude Opus reviews the PR
         uses: anthropics/claude-code-action@beta
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          github_token: ${{ secrets.GITHUB_TOKEN }}
+          github_token: ${{ secrets.PAT_TOKEN }}
           model: claude-opus-4-7
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
           prompt: |
             You are a senior DevOps engineer reviewing a PR for the DevPanel Node.js Docker images repo.
             Read CLAUDE.md first to understand conventions.
@@ -67,7 +67,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.PAT_TOKEN }}
 
       - name: Configure git
         run: |
@@ -100,17 +100,17 @@ jobs:
           gh pr comment ${{ github.event.pull_request.number }} \
             --body "⚠️ Reached maximum AI review iterations (5). Please review manually."
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
 
       - name: Claude Sonnet fixes review comments
         if: steps.iterations.outputs.max_reached == 'false'
         uses: anthropics/claude-code-action@beta
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          github_token: ${{ secrets.GITHUB_TOKEN }}
+          github_token: ${{ secrets.PAT_TOKEN }}
           model: claude-sonnet-4-6
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
           prompt: |
             You are fixing review feedback on PR #${{ github.event.pull_request.number }}.
             Read CLAUDE.md first.
@@ -131,7 +131,7 @@ jobs:
             --remove-label "ai-review-round-$CURRENT" \
             --add-label "ai-review-round-$NEXT"
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
 
   # ── Job 3: Auto-merge when Opus approves ────────────────────────────────────
   auto-merge:
@@ -152,4 +152,4 @@ jobs:
             --auto \
             --delete-branch
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
