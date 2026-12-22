@@ -1,6 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:base"],
+  "schedule": ["every week on monday"],
+  "timezone": "Asia/Ho_Chi_Minh",
   "baseBranches": ["develop"],
   "labels": ["dependencies"],
   "packageRules": [
@@ -8,6 +10,7 @@
       "matchManagers": ["dockerfile"],
       "matchPackageNames": ["node"],
       "matchUpdateTypes": ["patch", "minor"],
+      "allowedVersions": "/^(2[2-9]|[3-9]\\d)\\./",
       "groupName": "Node.js patch/minor",
       "automerge": false
     },
