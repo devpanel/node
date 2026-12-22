@@ -21,6 +21,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v3
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Claude Opus reviews the PR
         uses: anthropics/claude-code-action@beta
@@ -28,6 +30,8 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           model: claude-opus-4-7
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             You are a senior DevOps engineer reviewing a PR for the DevPanel Node.js Docker images repo.
             Read CLAUDE.md first to understand conventions.
@@ -63,6 +67,12 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Check iteration count
         id: iterations
@@ -99,6 +109,8 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           model: claude-sonnet-4-6
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
             You are fixing review feedback on PR #${{ github.event.pull_request.number }}.
             Read CLAUDE.md first.
