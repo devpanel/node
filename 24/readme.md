@@ -72,6 +72,37 @@ Các hậu tố và alias:
 - Alias: `krypton-*`.
 - Kiến trúc: Debian có amd64, arm64, ppc64le (trixie thêm s390x). Alpine có amd64, arm64, s390x.
 
+## DevPanel images — Node 24
+
+| Tag | Mô tả |
+|---|---|
+| `devpanel/nodejs:24-base` | Node 24 + code-server + Rust + pnpm/yarn |
+| `devpanel/nodejs:24-aipod` | Extends `24-base`, thêm AI SDKs và Tailscale |
+
+### 24-aipod
+
+Extends `devpanel/nodejs:24-base` với:
+
+**AI SDKs (npm global):**
+- `@anthropic-ai/sdk` — Anthropic Claude
+- `openai` — OpenAI API
+- `@openai/codex` — OpenAI Codex CLI agent
+- `@google/genai` — Google Gemini
+- `@ai-sdk/xai` — xAI Grok
+- `ai` — Vercel AI SDK
+- `langchain` — LangChain
+
+> `openclaw` không được cài vì yêu cầu Node >= 26.1.0.
+
+**Tailscale** (VPN overlay, userspace-networking):
+
+| ENV | Mô tả |
+|---|---|
+| `TS_ENABLE` | `yes` (mặc định) hoặc `no` |
+| `TS_AUTHKEY` | Auth key để kết nối mạng Tailscale |
+| `TS_HOSTNAME` | Hostname trên Tailscale (mặc định: `devpanel-node24`) |
+| `TS_EXTRA_ARGS` | Tham số bổ sung cho `tailscale up` |
+
 ## Lưu ý và gợi ý chọn image
 
 - Node 18, 16 và 12 không còn nhận bản vá, nên cả Node lẫn hệ điều hành đều có lỗ hổng chưa được vá. Node 20 cũng đã hết hỗ trợ từ 04/2026. Không nên dùng cho production.
