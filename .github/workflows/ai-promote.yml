@@ -22,19 +22,21 @@ jobs:
         id: ci-check
         run: |
           SHA="${{ github.sha }}"
-          echo "Checking CI status for $SHA..."
+          CURRENT_RUN_ID="${{ github.run_id }}"
+          echo "Checking CI status for $SHA (excluding run $CURRENT_RUN_ID)..."
           sleep 30
 
           # Poll until all checks complete (max 20 min)
           for i in $(seq 1 40); do
-            STATUS=$(gh api repos/${{ github.repository }}/commits/$SHA/check-runs \
-              --jq '[.check_runs[] | select(.name != "Promote develop to main")] |
-                    group_by(.name) | map(sort_by(.started_at) | last) |
-                    if length == 0 then "success"
-                    elif any(.[]; .status != "completed") then "pending"
-                    elif all(.[]; .conclusion == "success") then "success"
-                    elif any(.[]; .conclusion == "failure" or .conclusion == "cancelled") then "failure"
-                    else "pending" end')
+            STATUS=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=$SHA&per_page=100" \
+              --jq --argjson self "$CURRENT_RUN_ID" '
+                [.workflow_runs[] | select(.id != $self and .name != "Promote develop to main")] |
+                group_by(.workflow_id) | map(sort_by(.run_number) | last) |
+                if length == 0 then "success"
+                elif any(.[]; .status != "completed") then "pending"
+                elif any(.[]; .conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out" or .conclusion == "action_required") then "failure"
+                elif all(.[]; .conclusion == "success" or .conclusion == "skipped" or .conclusion == "neutral") then "success"
+                else "pending" end')
             echo "Round $i: $STATUS"
             if [ "$STATUS" == "success" ]; then
               echo "result=success" >> $GITHUB_OUTPUT

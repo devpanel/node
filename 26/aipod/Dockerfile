@@ -31,8 +31,15 @@ RUN npm install -g \
     @ai-sdk/xai \
     ai \
     langchain
-# openclaw requires --allow-scripts due to native daemon setup (Node 26.1.0+ required)
+
+# openclaw requires --allow-scripts due to native daemon setup
 RUN npm install -g openclaw@latest --allow-scripts=openclaw
+
+# AI coding CLIs: Gemini CLI, Claude Code, Grok CLI
+RUN npm install -g @google/gemini-cli @anthropic-ai/claude-code @xai-official/grok \
+      --allow-scripts=@anthropic-ai/claude-code,@xai-official/grok \
+    && gemini --version && claude --version && grok --version \
+    && rm -rf /root/.grok
 
 # Traycer CLI (installs/supervises the Traycer Host) — requires Node >= 22.13
 RUN npm install -g @traycerai/cli && traycer --version
