@@ -86,13 +86,17 @@ Extends `devpanel/nodejs:24-base` với:
 **AI SDKs (npm global):**
 - `@anthropic-ai/sdk` — Anthropic Claude
 - `openai` — OpenAI API
-- `@openai/codex` — OpenAI Codex CLI agent
+- `@openai/codex` — OpenAI Codex CLI agent (`codex`)
 - `@google/genai` — Google Gemini
 - `@ai-sdk/xai` — xAI Grok
 - `ai` — Vercel AI SDK
 - `langchain` — LangChain
+- `openclaw` — OpenClaw AI agent (`openclaw`); yêu cầu Node `>=24.16.0 <25 || >=26.1.0`
 
-> `openclaw` không được cài vì yêu cầu Node >= 26.1.0.
+**AI coding CLIs (npm global):**
+- `@google/gemini-cli` — Gemini CLI (`gemini`)
+- `@anthropic-ai/claude-code` — Claude Code (`claude`)
+- `@xai-official/grok` — Grok CLI (`grok`)
 
 **Traycer** (remote host tooling):
 - `@traycerai/cli` — Traycer CLI, cài global, yêu cầu Node >= 22.13

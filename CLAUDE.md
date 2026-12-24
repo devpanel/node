@@ -98,7 +98,12 @@ Each version has its own workflow at `.github/workflows/docker-publish-nodejs-<v
 - `@ai-sdk/xai` — xAI Grok
 - `ai` — Vercel AI SDK (unified)
 - `langchain` — LangChain
-- `openclaw` — OpenClaw AI agent (`npm install -g openclaw@latest --allow-scripts=openclaw`); installed separately due to `--allow-scripts` flag; requires Node 26.1.0+ (**Node 26 only**)
+- `openclaw` — OpenClaw AI agent (`npm install -g openclaw@latest --allow-scripts=openclaw`); installed separately due to `--allow-scripts` flag; requires Node `>=24.16.0 <25 || >=26.1.0` (**both Node 24 and Node 26**)
+
+**AI coding CLIs (npm global, installed as root):**
+- `@google/gemini-cli` — Gemini CLI (`gemini` binary); `engines.node >= 20`
+- `@anthropic-ai/claude-code` — Claude Code (`claude` binary); `engines.node >= 18`; installed with `--allow-scripts=@anthropic-ai/claude-code`
+- `@xai-official/grok` — Grok CLI (`grok` binary); `engines.node >= 20`; installed with `--allow-scripts=@xai-official/grok`; `/root/.grok` removed in same layer (~208 MB saving)
 
 **Traycer** (remote host tooling):
 - `@traycerai/cli` — Traycer CLI, installed globally as root; requires Node >= 22.13

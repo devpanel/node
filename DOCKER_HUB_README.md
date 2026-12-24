@@ -10,8 +10,8 @@ Each image ships with **[code-server](https://github.com/coder/code-server)** (b
 | Variant | Description |
 |---------|-------------|
 | `<version>-base` | Node.js + code-server + dev tools (Rust, pnpm, yarn) |
-| `24-aipod` | Extends `24-base` — adds AI SDKs + Tailscale VPN overlay + Traycer Host |
-| `26-aipod` | Extends `26-base` — adds AI SDKs + Tailscale VPN overlay + Traycer Host |
+| `24-aipod` | Extends `24-base` — adds AI SDKs + AI CLIs (`gemini`, `claude`, `grok`, `codex`, `openclaw`) + Tailscale VPN overlay + Traycer Host |
+| `26-aipod` | Extends `26-base` — adds AI SDKs + AI CLIs (`gemini`, `claude`, `grok`, `codex`, `openclaw`) + Tailscale VPN overlay + Traycer Host |
 
 ---
 
@@ -20,9 +20,9 @@ Each image ships with **[code-server](https://github.com/coder/code-server)** (b
 | Tag | Node version | Status |
 |-----|-------------|--------|
 | `26-base` | Node 26 LTS (Lithium) | ✅ Active |
-| `26-aipod` | Node 26 LTS + AI SDKs + Tailscale + Traycer | ✅ Active |
+| `26-aipod` | Node 26 LTS + AI SDKs + AI CLIs + Tailscale + Traycer | ✅ Active |
 | `24-base` | Node 24 LTS (Krypton) | ✅ Active |
-| `24-aipod` | Node 24 LTS + AI SDKs + Tailscale + Traycer | ✅ Active |
+| `24-aipod` | Node 24 LTS + AI SDKs + AI CLIs + Tailscale + Traycer | ✅ Active |
 | `22-base` | Node 22 LTS (Jod) | ✅ Active |
 | `20-base` | Node 20 (Iron) | ⚠️ EOL Apr 2026 |
 | `18-base` | Node 18 (Hydrogen) | ⚠️ EOL |
@@ -102,10 +102,10 @@ Each SDK reads its key automatically from the corresponding environment variable
 
 | Variable | SDK | Provider |
 |----------|-----|----------|
-| `ANTHROPIC_API_KEY` | `@anthropic-ai/sdk` | [Anthropic Console](https://console.anthropic.com/settings/keys) |
+| `ANTHROPIC_API_KEY` | `@anthropic-ai/sdk`, `@anthropic-ai/claude-code` (`claude`) | [Anthropic Console](https://console.anthropic.com/settings/keys) |
 | `OPENAI_API_KEY` | `openai`, `@openai/codex`, `openclaw` | [OpenAI Platform](https://platform.openai.com/api-keys) |
-| `GEMINI_API_KEY` | `@google/genai` | [Google AI Studio](https://aistudio.google.com/apikey) |
-| `XAI_API_KEY` | `@ai-sdk/xai` | [xAI Console](https://console.x.ai) |
+| `GEMINI_API_KEY` | `@google/genai`, `@google/gemini-cli` (`gemini`) | [Google AI Studio](https://aistudio.google.com/apikey) |
+| `XAI_API_KEY` | `@ai-sdk/xai`, `@xai-official/grok` (`grok`) | [xAI Console](https://console.x.ai) |
 | `LANGCHAIN_API_KEY` | `langchain` | Optional — enables [LangSmith](https://smith.langchain.com) tracing |
 
 > `ai` (Vercel AI SDK) delegates to the underlying provider, so it reuses the same keys above.
@@ -134,13 +134,18 @@ Everything in `-base`, plus:
 **AI SDKs (globally installed via npm):**
 - `@anthropic-ai/sdk` — Anthropic Claude
 - `openai` — OpenAI API
-- `@openai/codex` — OpenAI Codex CLI agent
+- `@openai/codex` — OpenAI Codex CLI agent (`codex`)
 - `@google/genai` — Google Gemini
 - `@ai-sdk/xai` — xAI Grok
 - `ai` — Vercel AI SDK (unified interface)
 - `langchain` — LangChain
-- `openclaw` — OpenClaw AI agent (Node 26.1.0+, 26-aipod only)
+- `openclaw` — OpenClaw AI agent (`openclaw`; Node `>=24.16.0 <25 || >=26.1.0`; both 24-aipod and 26-aipod)
 - `@traycerai/cli` — Traycer CLI (remote host supervisor)
+
+**AI coding CLIs (globally installed via npm):**
+- `@google/gemini-cli` — Gemini CLI (`gemini`)
+- `@anthropic-ai/claude-code` — Claude Code (`claude`)
+- `@xai-official/grok` — Grok CLI (`grok`)
 
 **Traycer Host** (pre-installed, per-user in `/home/www/.traycer`):
 - Baked into the image; no download needed at runtime
