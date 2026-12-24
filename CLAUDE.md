@@ -8,7 +8,7 @@ Images are published to Docker Hub at `devpanel/nodejs:<version>-base`.
 
 Two image variants exist:
 - **`-base`** — Node.js + code-server + dev tools (Rust, pnpm, yarn)
-- **`-aipod`** — extends `-base`, adds AI SDKs and Tailscale (Node 26 only for now)
+- **`-aipod`** — extends `-base`, adds AI SDKs, Tailscale, and Traycer (Node 24 and 26)
 
 ---
 
@@ -86,9 +86,9 @@ Each version has its own workflow at `.github/workflows/docker-publish-nodejs-<v
 
 ---
 
-## aipod variant (Node 26)
+## aipod variant (Node 24 and 26)
 
-`26/aipod/` extends `devpanel/nodejs:26-base` with:
+`24/aipod/` extends `devpanel/nodejs:24-base` and `26/aipod/` extends `devpanel/nodejs:26-base` with:
 
 **AI SDKs (npm global, installed as root):**
 - `@anthropic-ai/sdk` — Anthropic Claude
@@ -98,18 +98,28 @@ Each version has its own workflow at `.github/workflows/docker-publish-nodejs-<v
 - `@ai-sdk/xai` — xAI Grok
 - `ai` — Vercel AI SDK (unified)
 - `langchain` — LangChain
-- `openclaw` — OpenClaw AI agent (`npm install -g openclaw@latest --allow-scripts=openclaw`); installed separately due to `--allow-scripts` flag; requires Node 26.1.0+
+- `openclaw` — OpenClaw AI agent (`npm install -g openclaw@latest --allow-scripts=openclaw`); installed separately due to `--allow-scripts` flag; requires Node 26.1.0+ (**Node 26 only**)
+
+**Traycer** (remote host tooling):
+- `@traycerai/cli` — Traycer CLI, installed globally as root; requires Node >= 22.13
+- Traycer Host binary pre-installed as `www` via `traycer host install --no-service-register --accept-store-format-loss` (lands in `/home/www/.traycer`)
+- Controlled via ENV: `TRAYCER_ENABLE=yes|no` (default `no`); set to `yes` to auto-start `traycer host start` in background
+- After pod start, run `traycer login` to sign in (interactive device-code flow)
 
 **Tailscale** (VPN overlay):
 - Installed via official Debian repo
 - Runs in userspace-networking mode (no NET_ADMIN cap required)
 - Controlled via ENV: `TS_ENABLE=yes|no`, `TS_AUTHKEY`, `TS_HOSTNAME`, `TS_EXTRA_ARGS`
 
-**CI/CD tags:**
+**CI/CD tags (Node 26):**
 - `develop` → `devpanel/nodejs:26-aipod-rc`
 - `main` → `devpanel/nodejs:26-aipod`
 - Workflow auto-rebuilds when `docker-publish-nodejs-26-base` completes (via `workflow_run`)
 - Also supports `workflow_dispatch` for manual rebuild
+
+**CI/CD tags (Node 24):**
+- `develop` → `devpanel/nodejs:24-aipod-rc`
+- `main` → `devpanel/nodejs:24-aipod`
 
 ---
 

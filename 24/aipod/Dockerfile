@@ -33,10 +33,16 @@ RUN npm install -g \
     ai \
     langchain
 
+# Traycer CLI (installs/supervises the Traycer Host) — requires Node >= 22.13
+RUN npm install -g @traycerai/cli && traycer --version
+
 COPY scripts /scripts
 RUN chmod +x /scripts/docker-entrypoint.sh
 
 USER www
+
+# Pre-install Traycer Host binary (baked in, no systemd required)
+RUN traycer host install --no-service-register --accept-store-format-loss
 
 #=== Start
 CMD ["/bin/bash", "-c", "/scripts/docker-entrypoint.sh"]

@@ -10,7 +10,8 @@ Each image ships with **[code-server](https://github.com/coder/code-server)** (b
 | Variant | Description |
 |---------|-------------|
 | `<version>-base` | Node.js + code-server + dev tools (Rust, pnpm, yarn) |
-| `26-aipod` | Extends `26-base` — adds AI SDKs + Tailscale VPN overlay |
+| `24-aipod` | Extends `24-base` — adds AI SDKs + Tailscale VPN overlay + Traycer Host |
+| `26-aipod` | Extends `26-base` — adds AI SDKs + Tailscale VPN overlay + Traycer Host |
 
 ---
 
@@ -19,8 +20,9 @@ Each image ships with **[code-server](https://github.com/coder/code-server)** (b
 | Tag | Node version | Status |
 |-----|-------------|--------|
 | `26-base` | Node 26 LTS (Lithium) | ✅ Active |
-| `26-aipod` | Node 26 LTS + AI SDKs + Tailscale | ✅ Active |
+| `26-aipod` | Node 26 LTS + AI SDKs + Tailscale + Traycer | ✅ Active |
 | `24-base` | Node 24 LTS (Krypton) | ✅ Active |
+| `24-aipod` | Node 24 LTS + AI SDKs + Tailscale + Traycer | ✅ Active |
 | `22-base` | Node 22 LTS (Jod) | ✅ Active |
 | `20-base` | Node 20 (Iron) | ⚠️ EOL Apr 2026 |
 | `18-base` | Node 18 (Hydrogen) | ⚠️ EOL |
@@ -86,6 +88,14 @@ docker run -d \
 | `TS_HOSTNAME` | `devpanel-node26` | Hostname shown in your Tailscale admin console |
 | `TS_EXTRA_ARGS` | *(unset)* | Extra args passed to `tailscale up` |
 
+### `-aipod` only — Traycer
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `TRAYCER_ENABLE` | `no` | Set to `yes` to auto-start `traycer host start` in background on container startup |
+
+> **Sign-in flow:** After the pod is up, open a terminal in code-server and run `traycer login` (interactive device-code sign-in). The host must be provisioned once per pod identity. If `/home/www` is not persisted, the pod gets a new host identity on recreation.
+
 ### `-aipod` only — AI API keys
 
 Each SDK reads its key automatically from the corresponding environment variable — no code change needed.
@@ -129,7 +139,13 @@ Everything in `-base`, plus:
 - `@ai-sdk/xai` — xAI Grok
 - `ai` — Vercel AI SDK (unified interface)
 - `langchain` — LangChain
-- `openclaw` — OpenClaw AI agent (Node 26.1.0+)
+- `openclaw` — OpenClaw AI agent (Node 26.1.0+, 26-aipod only)
+- `@traycerai/cli` — Traycer CLI (remote host supervisor)
+
+**Traycer Host** (pre-installed, per-user in `/home/www/.traycer`):
+- Baked into the image; no download needed at runtime
+- Start with `TRAYCER_ENABLE=yes` or manually via `traycer host start`
+- Sign in once via `traycer login` after pod startup
 
 **VPN:**
 - **Tailscale** — userspace-networking mode (no `NET_ADMIN` capability required)

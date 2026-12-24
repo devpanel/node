@@ -15,6 +15,11 @@ if [[ "$TS_ENABLE" != "no" ]]; then
     fi
 fi
 
+# --- Traycer host (foreground supervisor, no systemd in container) ---
+if [[ "${TRAYCER_ENABLE:-no}" == "yes" ]]; then
+    traycer host start >> /tmp/traycer-host.log 2>&1 &
+fi
+
 # --- Custom packages ---
 [ -f "$APP_ROOT/.devpanel/custom_package_installer.sh" ] && /bin/bash $APP_ROOT/.devpanel/custom_package_installer.sh >> /tmp/custom_package_installer.log
 
