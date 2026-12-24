@@ -23,7 +23,6 @@ RUN curl -fsSL https://pkgs.tailscale.com/stable/debian/bookworm.noarmor.gpg \
     && mkdir -p /var/run/tailscale /var/lib/tailscale
 
 # Install AI SDKs globally
-# openclaw is skipped — requires Node >= 26.1.0
 RUN npm install -g \
     @anthropic-ai/sdk \
     openai \
@@ -32,6 +31,15 @@ RUN npm install -g \
     @ai-sdk/xai \
     ai \
     langchain
+
+# AI coding CLIs: Gemini CLI, Claude Code, Grok CLI
+RUN npm install -g @google/gemini-cli @anthropic-ai/claude-code @xai-official/grok \
+      --allow-scripts=@anthropic-ai/claude-code,@xai-official/grok \
+    && gemini --version && claude --version && grok --version \
+    && rm -rf /root/.grok
+
+# OpenClaw — supports Node >= 24.16.0 on the 24.x line
+RUN npm install -g openclaw@latest --allow-scripts=openclaw && openclaw --version
 
 # Traycer CLI (installs/supervises the Traycer Host) — requires Node >= 22.13
 RUN npm install -g @traycerai/cli && traycer --version
