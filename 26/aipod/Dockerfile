@@ -34,10 +34,16 @@ RUN npm install -g \
 # openclaw requires --allow-scripts due to native daemon setup (Node 26.1.0+ required)
 RUN npm install -g openclaw@latest --allow-scripts=openclaw
 
+# Traycer CLI (installs/supervises the Traycer Host) — requires Node >= 22.13
+RUN npm install -g @traycerai/cli && traycer --version
+
 COPY scripts /scripts
 RUN chmod +x /scripts/docker-entrypoint.sh
 
 USER www
+
+# Pre-install Traycer Host binary (baked in, no systemd required)
+RUN traycer host install --no-service-register --accept-store-format-loss
 
 #=== Start
 CMD ["/bin/bash", "-c", "/scripts/docker-entrypoint.sh"]
