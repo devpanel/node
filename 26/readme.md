@@ -74,6 +74,45 @@ Các hậu tố và alias:
 - Các bản đầu của Node 26 (ví dụ 26.5, 26.7) từng có tag `bullseye`, nhưng hiện không còn trong danh sách chính thức.
 
 
+## DevPanel images — Node 26
+
+| Tag | Mô tả |
+|---|---|
+| `devpanel/nodejs:26-base` | Node 26 + code-server + Rust + pnpm/yarn |
+| `devpanel/nodejs:26-aipod` | Extends `26-base`, thêm AI SDKs, Tailscale và Traycer |
+
+### 26-aipod
+
+Extends `devpanel/nodejs:26-base` với:
+
+**AI SDKs (npm global):**
+- `@anthropic-ai/sdk` — Anthropic Claude
+- `openai` — OpenAI API
+- `@openai/codex` — OpenAI Codex CLI agent
+- `@google/genai` — Google Gemini
+- `@ai-sdk/xai` — xAI Grok
+- `ai` — Vercel AI SDK
+- `langchain` — LangChain
+- `openclaw` — OpenClaw AI agent (yêu cầu Node >= 26.1.0)
+
+**Traycer** (remote host tooling):
+- `@traycerai/cli` — Traycer CLI, cài global, yêu cầu Node >= 22.13
+- Traycer Host binary được cài sẵn vào `/home/www/.traycer` (không cần tải lại khi chạy)
+- Sau khi pod khởi động, chạy `traycer login` trong terminal để đăng nhập (device-code flow)
+
+| ENV | Mô tả |
+|---|---|
+| `TRAYCER_ENABLE` | `no` (mặc định). Đặt `yes` để tự động khởi động `traycer host start` nền khi container start |
+
+**Tailscale** (VPN overlay, userspace-networking):
+
+| ENV | Mô tả |
+|---|---|
+| `TS_ENABLE` | `yes` (mặc định) hoặc `no` |
+| `TS_AUTHKEY` | Auth key để kết nối mạng Tailscale |
+| `TS_HOSTNAME` | Hostname trên Tailscale (mặc định: `devpanel-node26`) |
+| `TS_EXTRA_ARGS` | Tham số bổ sung cho `tailscale up` |
+
 ## Lưu ý và gợi ý chọn image
 
 - Node 18, 16 và 12 không còn nhận bản vá, nên cả Node lẫn hệ điều hành đều có lỗ hổng chưa được vá. Node 20 cũng đã hết hỗ trợ từ 04/2026. Không nên dùng cho production.

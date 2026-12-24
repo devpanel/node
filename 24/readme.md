@@ -94,6 +94,15 @@ Extends `devpanel/nodejs:24-base` với:
 
 > `openclaw` không được cài vì yêu cầu Node >= 26.1.0.
 
+**Traycer** (remote host tooling):
+- `@traycerai/cli` — Traycer CLI, cài global, yêu cầu Node >= 22.13
+- Traycer Host binary được cài sẵn vào `/home/www/.traycer` (không cần tải lại khi chạy)
+- Sau khi pod khởi động, chạy `traycer login` trong terminal để đăng nhập (device-code flow)
+
+| ENV | Mô tả |
+|---|---|
+| `TRAYCER_ENABLE` | `no` (mặc định). Đặt `yes` để tự động khởi động `traycer host start` nền khi container start |
+
 **Tailscale** (VPN overlay, userspace-networking):
 
 | ENV | Mô tả |
