@@ -10,8 +10,8 @@ Each image ships with **[code-server](https://github.com/coder/code-server)** (b
 | Variant | Description |
 |---------|-------------|
 | `<version>-base` | Node.js + code-server + dev tools (Rust, pnpm, yarn) |
-| `24-aipod` | Extends `24-base` — adds AI SDKs + AI CLIs (`gemini`, `claude`, `grok`, `codex`, `openclaw`) + Tailscale VPN overlay + Traycer Host |
-| `26-aipod` | Extends `26-base` — adds AI SDKs + AI CLIs (`gemini`, `claude`, `grok`, `codex`, `openclaw`) + Tailscale VPN overlay + Traycer Host |
+| `24-aipod` | Extends `24-base` — adds AI SDKs + AI CLIs (`gemini`, `claude`, `grok`, `codex`, `openclaw`) + Tailscale VPN overlay + Paperclip |
+| `26-aipod` | Extends `26-base` — adds AI SDKs + AI CLIs (`gemini`, `claude`, `grok`, `codex`, `openclaw`) + Tailscale VPN overlay + Paperclip |
 
 ---
 
@@ -20,9 +20,9 @@ Each image ships with **[code-server](https://github.com/coder/code-server)** (b
 | Tag | Node version | Status |
 |-----|-------------|--------|
 | `26-base` | Node 26 LTS (Lithium) | ✅ Active |
-| `26-aipod` | Node 26 LTS + AI SDKs + AI CLIs + Tailscale + Traycer | ✅ Active |
+| `26-aipod` | Node 26 LTS + AI SDKs + AI CLIs + Tailscale + Paperclip | ✅ Active |
 | `24-base` | Node 24 LTS (Krypton) | ✅ Active |
-| `24-aipod` | Node 24 LTS + AI SDKs + AI CLIs + Tailscale + Traycer | ✅ Active |
+| `24-aipod` | Node 24 LTS + AI SDKs + AI CLIs + Tailscale + Paperclip | ✅ Active |
 | `22-base` | Node 22 LTS (Jod) | ✅ Active |
 | `20-base` | Node 20 (Iron) | ⚠️ EOL Apr 2026 |
 | `18-base` | Node 18 (Hydrogen) | ⚠️ EOL |
@@ -88,13 +88,25 @@ docker run -d \
 | `TS_HOSTNAME` | `devpanel-node26` | Hostname shown in your Tailscale admin console |
 | `TS_EXTRA_ARGS` | *(unset)* | Extra args passed to `tailscale up` |
 
-### `-aipod` only — Traycer
+### `-aipod` only — Paperclip
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `TRAYCER_ENABLE` | `no` | Set to `yes` to auto-start `traycer host start` in background on container startup |
+| `PAPERCLIP_ENABLE` | `no` | Set to `yes` to start Paperclip in the background when the container starts |
+| `PAPERCLIP_HOME` | `/paperclip` | Data root (config, embedded DB, secrets key, storage, logs). Mount persistent storage here. |
+| `PAPERCLIP_PORT` | `3100` | Port Paperclip listens on (the image sets `PORT=3000` for your app; Paperclip uses this separate port). |
+| `PAPERCLIP_BIND` | *(unset, Paperclip default: loopback)* | `loopback`, `lan` or `tailnet`. `lan`/`tailnet` enable `authenticated` mode on `0.0.0.0`. |
+| `PAPERCLIP_DEPLOYMENT_MODE` | *(unset, `local_trusted`)* | Runtime override: `local_trusted` or `authenticated` |
+| `PAPERCLIP_ALLOWED_HOSTNAMES` | *(unset)* | Extra hostnames allowed in `authenticated`/`private` mode (Ingress / Tailscale names) |
+| `DATABASE_URL` | *(unset, embedded Postgres)* | External PostgreSQL connection string |
+| `BETTER_AUTH_SECRET` | *(unset)* | Session signing secret for `authenticated` mode (falls back to generated `PAPERCLIP_AGENT_JWT_SECRET`) |
+| `PAPERCLIP_PUBLIC_URL` | *(unset)* | Public URL behind Ingress |
 
-> **Sign-in flow:** After the pod is up, open a terminal in code-server and run `traycer login` (interactive device-code sign-in). The host must be provisioned once per pod identity. If `/home/www` is not persisted, the pod gets a new host identity on recreation.
+> **First start:** With `PAPERCLIP_ENABLE=yes` and `PAPERCLIP_BIND=lan`, Paperclip starts in authenticated mode on `0.0.0.0:3100`. The bootstrap CEO invite URL is printed to `/tmp/paperclip.log` on first start. Use it to claim the admin account.
+>
+> **Persistence:** Mount a PVC at `PAPERCLIP_HOME` (e.g. `/paperclip`) to keep config, database and secrets across pod restarts. With the same `PAPERCLIP_HOME`, the log shows `Existing config preserved` on restart.
+>
+> **Kubernetes:** Use `replicas: 1` with `strategy: Recreate` when using embedded Postgres. For multi-replica or HA, set `DATABASE_URL` to an external PostgreSQL. Allow ~1 GB extra RAM for Paperclip with embedded Postgres.
 
 ### `-aipod` only — AI API keys
 
@@ -140,17 +152,15 @@ Everything in `-base`, plus:
 - `ai` — Vercel AI SDK (unified interface)
 - `langchain` — LangChain
 - `openclaw` — OpenClaw AI agent (`openclaw`; Node `>=24.16.0 <25 || >=26.1.0`; both 24-aipod and 26-aipod)
-- `@traycerai/cli` — Traycer CLI (remote host supervisor)
-
 **AI coding CLIs (globally installed via npm):**
 - `@google/gemini-cli` — Gemini CLI (`gemini`)
 - `@anthropic-ai/claude-code` — Claude Code (`claude`)
 - `@xai-official/grok` — Grok CLI (`grok`)
 
-**Traycer Host** (pre-installed, per-user in `/home/www/.traycer`):
-- Baked into the image; no download needed at runtime
-- Start with `TRAYCER_ENABLE=yes` or manually via `traycer host start`
-- Sign in once via `traycer login` after pod startup
+**Paperclip** (agent orchestration web app, installed in `/opt/paperclip`):
+- Self-hosted web UI + API on port `3100`; ships adapters for `claude`, `codex`, `gemini`, `grok` and `openclaw`
+- State stored in `PAPERCLIP_HOME` (default `/paperclip`); mount a PVC there to persist config and embedded Postgres across restarts
+- Start with `PAPERCLIP_ENABLE=yes`; logs written to `/tmp/paperclip.log`
 
 **VPN:**
 - **Tailscale** — userspace-networking mode (no `NET_ADMIN` capability required)
