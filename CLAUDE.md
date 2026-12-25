@@ -8,7 +8,7 @@ Images are published to Docker Hub at `devpanel/nodejs:<version>-base`.
 
 Two image variants exist:
 - **`-base`** — Node.js + code-server + dev tools (Rust, pnpm, yarn)
-- **`-aipod`** — extends `-base`, adds AI SDKs, Tailscale, and Traycer (Node 24 and 26)
+- **`-aipod`** — extends `-base`, adds AI SDKs, Tailscale, and Paperclip (Node 24 and 26)
 
 ---
 
@@ -105,11 +105,13 @@ Each version has its own workflow at `.github/workflows/docker-publish-nodejs-<v
 - `@anthropic-ai/claude-code` — Claude Code (`claude` binary); `engines.node >= 18`; installed with `--allow-scripts=@anthropic-ai/claude-code`
 - `@xai-official/grok` — Grok CLI (`grok` binary); `engines.node >= 20`; installed with `--allow-scripts=@xai-official/grok`; `/root/.grok` removed in same layer (~208 MB saving)
 
-**Traycer** (remote host tooling):
-- `@traycerai/cli` — Traycer CLI, installed globally as root; requires Node >= 22.13
-- Traycer Host binary pre-installed as `www` via `traycer host install --no-service-register --accept-store-format-loss` (lands in `/home/www/.traycer`)
-- Controlled via ENV: `TRAYCER_ENABLE=yes|no` (default `no`); set to `yes` to auto-start `traycer host start` in background
-- After pod start, run `traycer login` to sign in (interactive device-code flow)
+**Paperclip** (agent orchestration web app):
+- Installed project-locally in `/opt/paperclip` (NOT `npm install -g`; global install leaves dependencies empty); symlinks in `/usr/local/bin/paperclipai` and `/usr/local/bin/pc`
+- Requires Node >= 24.11; install with `.npmrc` `allow-scripts=@embedded-postgres/linux-x64,opencode-ai,ssh2,protobufjs,cpu-features,@paperclipai/server`
+- State dir: `PAPERCLIP_HOME` (default `/paperclip`); create owned by `www:www` in Dockerfile
+- Controlled via ENV: `PAPERCLIP_ENABLE=yes|no` (default `no`); `PAPERCLIP_PORT` (default `3100`); `PAPERCLIP_BIND` (`loopback`/`lan`/`tailnet`)
+- Start is idempotent: `PAPERCLIP_NO_BROWSER=1 PORT="${PAPERCLIP_PORT:-3100}" paperclipai onboard --yes --no-install-service`
+- Logs to `/tmp/paperclip.log`; `DATABASE_URL` moves DB to external PostgreSQL
 
 **Tailscale** (VPN overlay):
 - Installed via official Debian repo
