@@ -41,16 +41,29 @@ RUN npm install -g @google/gemini-cli @anthropic-ai/claude-code @xai-official/gr
     && gemini --version && claude --version && grok --version \
     && rm -rf /root/.grok
 
-# Traycer CLI (installs/supervises the Traycer Host) — requires Node >= 22.13
-RUN npm install -g @traycerai/cli && traycer --version
+# Paperclip (agent orchestration web app, replaces Traycer) — requires Node >= 24.11
+# NOTE: install project-locally. `npm install -g paperclipai` leaves dependencies empty and the server fails to start.
+RUN mkdir -p /opt/paperclip && cd /opt/paperclip && npm init -y >/dev/null \
+    && echo 'allow-scripts=@embedded-postgres/linux-x64,opencode-ai,ssh2,protobufjs,cpu-features,@paperclipai/server' > .npmrc \
+    && npm install paperclipai@latest \
+    && chmod -R a+rX /opt/paperclip \
+    && ln -sf /opt/paperclip/node_modules/.bin/paperclipai /usr/local/bin/paperclipai \
+    && ln -sf /opt/paperclip/node_modules/.bin/pc /usr/local/bin/pc \
+    && paperclipai --version \
+    && npm cache clean --force
+
+# Paperclip runtime defaults (off by default; set PAPERCLIP_ENABLE=yes to start)
+ENV PAPERCLIP_ENABLE=no
+ENV PAPERCLIP_HOME=/paperclip
+ENV PAPERCLIP_PORT=3100
+
+RUN mkdir -p /paperclip && chown www:www /paperclip
+EXPOSE 3100
 
 COPY scripts /scripts
 RUN chmod +x /scripts/docker-entrypoint.sh
 
 USER www
-
-# Pre-install Traycer Host binary (baked in, no systemd required)
-RUN traycer host install --no-service-register --accept-store-format-loss
 
 #=== Start
 CMD ["/bin/bash", "-c", "/scripts/docker-entrypoint.sh"]

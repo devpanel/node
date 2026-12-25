@@ -77,7 +77,7 @@ Các hậu tố và alias:
 | Tag | Mô tả |
 |---|---|
 | `devpanel/nodejs:24-base` | Node 24 + code-server + Rust + pnpm/yarn |
-| `devpanel/nodejs:24-aipod` | Extends `24-base`, thêm AI SDKs và Tailscale |
+| `devpanel/nodejs:24-aipod` | Extends `24-base`, thêm AI SDKs, Tailscale và Paperclip |
 
 ### 24-aipod
 
@@ -98,14 +98,19 @@ Extends `devpanel/nodejs:24-base` với:
 - `@anthropic-ai/claude-code` — Claude Code (`claude`)
 - `@xai-official/grok` — Grok CLI (`grok`)
 
-**Traycer** (remote host tooling):
-- `@traycerai/cli` — Traycer CLI, cài global, yêu cầu Node >= 22.13
-- Traycer Host binary được cài sẵn vào `/home/www/.traycer` (không cần tải lại khi chạy)
-- Sau khi pod khởi động, chạy `traycer login` trong terminal để đăng nhập (device-code flow)
+**Paperclip** (agent orchestration web app):
+- Cài project-local tại `/opt/paperclip`; symlinks `/usr/local/bin/paperclipai` và `/usr/local/bin/pc`
+- Self-hosted web UI + API trên port `3100`; hỗ trợ adapter `claude`, `codex`, `gemini`, `grok`, `openclaw`
+- State lưu tại `PAPERCLIP_HOME` (mặc định `/paperclip`); mount PVC vào đây để persist qua pod restart
+- Log ghi vào `/tmp/paperclip.log`
 
 | ENV | Mô tả |
 |---|---|
-| `TRAYCER_ENABLE` | `no` (mặc định). Đặt `yes` để tự động khởi động `traycer host start` nền khi container start |
+| `PAPERCLIP_ENABLE` | `no` (mặc định). Đặt `yes` để tự động khởi động Paperclip nền khi container start |
+| `PAPERCLIP_HOME` | `/paperclip` (mặc định). Thư mục data (config, embedded DB, secrets). Mount PVC vào đây. |
+| `PAPERCLIP_PORT` | `3100` (mặc định). Port Paperclip lắng nghe. |
+| `PAPERCLIP_BIND` | *(unset)*. `loopback`, `lan` hoặc `tailnet`. `lan`/`tailnet` bật authenticated mode trên `0.0.0.0`. |
+| `DATABASE_URL` | *(unset)*. External PostgreSQL connection string thay cho embedded Postgres. |
 
 **Tailscale** (VPN overlay, userspace-networking):
 

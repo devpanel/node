@@ -15,9 +15,16 @@ if [[ "$TS_ENABLE" != "no" ]]; then
     fi
 fi
 
-# --- Traycer host (foreground supervisor, no systemd in container) ---
-if [[ "${TRAYCER_ENABLE:-no}" == "yes" ]]; then
-    traycer host start >> /tmp/traycer-host.log 2>&1 &
+# --- Paperclip (web UI/API, default port 3100) ---
+if [[ "${PAPERCLIP_ENABLE:-no}" == "yes" ]]; then
+    export PAPERCLIP_HOME="${PAPERCLIP_HOME:-/paperclip}"
+    sudo mkdir -p "$PAPERCLIP_HOME" && sudo chown -R www:www "$PAPERCLIP_HOME"
+    bind_args=()
+    [[ -n "${PAPERCLIP_BIND:-}" ]] && bind_args=(--bind "$PAPERCLIP_BIND")
+    PAPERCLIP_NO_BROWSER=1 PORT="${PAPERCLIP_PORT:-3100}" \
+        paperclipai onboard --yes --no-install-service "${bind_args[@]}" >> /tmp/paperclip.log 2>&1 &
+    PAPERCLIP_PID=$!
+    trap 'kill $PAPERCLIP_PID 2>/dev/null; wait $PAPERCLIP_PID 2>/dev/null' TERM INT
 fi
 
 # --- Custom packages ---
