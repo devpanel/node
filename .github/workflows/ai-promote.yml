@@ -29,7 +29,7 @@ jobs:
           # Poll until all checks complete (max 20 min)
           for i in $(seq 1 40); do
             STATUS=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=$SHA&per_page=100" \
-              --jq --argjson self "$CURRENT_RUN_ID" '
+              | jq -r --argjson self "$CURRENT_RUN_ID" '
                 [.workflow_runs[] | select(.id != $self and .name != "Promote develop to main")] |
                 group_by(.workflow_id) | map(sort_by(.run_number) | last) |
                 if length == 0 then "success"
