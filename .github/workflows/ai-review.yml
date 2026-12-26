@@ -95,6 +95,7 @@ jobs:
       github.event_name == 'pull_request' &&
       github.event.action == 'labeled' &&
       startsWith(github.event.label.name, 'ai-review-round-') &&
+      github.event.label.name != 'ai-review-round-0' &&
       contains(github.event.pull_request.labels.*.name, 'ai-task') &&
       github.event.pull_request.base.ref == 'develop'
     permissions:
