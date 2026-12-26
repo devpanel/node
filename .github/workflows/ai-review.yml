@@ -2,9 +2,7 @@ name: AI Review Loop
 
 on:
   pull_request:
-    types: [opened, synchronize]
-  pull_request_review:
-    types: [submitted]
+    types: [opened, synchronize, labeled]
 
 jobs:
   # ── Job 1: Reviewer (Opus) reviews the PR ──────────────────────────────────
@@ -12,8 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     if: |
       contains(github.event.pull_request.labels.*.name, 'ai-task') &&
+      github.event.pull_request.base.ref == 'develop' &&
       (github.event_name == 'pull_request') &&
-      github.event.pull_request.base.ref == 'develop'
+      (github.event.action == 'opened' || github.event.action == 'synchronize')
     permissions:
       id-token: write
       contents: read
@@ -49,37 +48,55 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
 
-      - name: Submit formal GitHub PR review
+      - name: Act on review decision
         run: |
           PR_NUM=${{ github.event.pull_request.number }}
 
-          # Get Claude's latest comment on the PR
+          # Find the latest comment containing a REVIEW_DECISION marker (regardless of author)
           COMMENT=$(gh pr view $PR_NUM --json comments \
-            --jq '[.comments[] | select(.author.login | test("claude|github-actions"; "i"))] | last | .body' \
+            --jq '[.comments[] | select(.body | test("REVIEW_DECISION:\\s*(APPROVE|REQUEST_CHANGES)"))] | last | .body' \
             2>/dev/null || echo "")
 
           if echo "$COMMENT" | grep -q "REVIEW_DECISION: APPROVE"; then
-            echo "Submitting APPROVE review"
-            gh pr review $PR_NUM --approve \
-              --body "✅ AI review passed. Auto-approving for merge."
+            echo "REVIEW_DECISION: APPROVE detected — enabling auto-merge (squash)"
+            gh pr merge $PR_NUM --squash --auto --delete-branch \
+              || gh pr merge $PR_NUM --squash --delete-branch
+
           elif echo "$COMMENT" | grep -q "REVIEW_DECISION: REQUEST_CHANGES"; then
-            echo "Submitting REQUEST_CHANGES review"
-            BODY=$(echo "$COMMENT" | sed 's/REVIEW_DECISION: REQUEST_CHANGES//')
-            gh pr review $PR_NUM --request-changes \
-              --body "$BODY"
+            echo "REVIEW_DECISION: REQUEST_CHANGES detected — advancing label to trigger fix loop"
+            CURRENT_LABEL=$(gh pr view $PR_NUM --json labels \
+              --jq '[.labels[].name | select(test("ai-review-round-[0-9]+"))] | last // "ai-review-round-0"')
+            ROUND=$(echo "$CURRENT_LABEL" | grep -oP '\d+$' || echo "0")
+
+            if [ "$ROUND" -ge 5 ]; then
+              gh pr edit $PR_NUM \
+                --add-label "needs-human-review" \
+                --remove-label "ai-task"
+              gh pr comment $PR_NUM \
+                --body "⚠️ Reached maximum AI review iterations (5). Please review manually."
+            else
+              NEXT=$((ROUND + 1))
+              gh pr edit $PR_NUM \
+                --remove-label "$CURRENT_LABEL" \
+                --add-label "ai-review-round-$NEXT"
+              echo "Advanced label to ai-review-round-$NEXT"
+            fi
+
           else
-            echo "No REVIEW_DECISION found in comment, skipping formal review."
+            echo "No REVIEW_DECISION found in comment, skipping."
           fi
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
 
-  # ── Job 2: Implementer fixes review comments ────────────────────────────────
+  # ── Job 2: Implementer fixes review comments (triggered by label advance) ──
   fix-review:
     runs-on: ubuntu-latest
     if: |
-      github.event_name == 'pull_request_review' &&
-      github.event.review.state == 'changes_requested' &&
-      contains(github.event.pull_request.labels.*.name, 'ai-task')
+      github.event_name == 'pull_request' &&
+      github.event.action == 'labeled' &&
+      startsWith(github.event.label.name, 'ai-review-round-') &&
+      contains(github.event.pull_request.labels.*.name, 'ai-task') &&
+      github.event.pull_request.base.ref == 'develop'
     permissions:
       id-token: write
       contents: write
@@ -101,13 +118,7 @@ jobs:
       - name: Check iteration count
         id: iterations
         run: |
-          LABELS="${{ join(github.event.pull_request.labels.*.name, ' ') }}"
-          ROUND=0
-          for i in 0 1 2 3 4 5; do
-            if echo "$LABELS" | grep -q "ai-review-round-$i"; then
-              ROUND=$i
-            fi
-          done
+          ROUND=$(echo "${{ github.event.label.name }}" | grep -oP '\d+$' || echo "0")
           echo "current_round=$ROUND" >> $GITHUB_OUTPUT
           if [ "$ROUND" -ge 5 ]; then
             echo "max_reached=true" >> $GITHUB_OUTPUT
@@ -143,37 +154,5 @@ jobs:
             After fixing:
             1. Commit with: "fix: address review comments (round ${{ steps.iterations.outputs.current_round }})"
             2. Push to the same branch (do NOT create a new PR)
-        env:
-          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
-
-      - name: Advance round label
-        if: steps.iterations.outputs.max_reached == 'false'
-        run: |
-          CURRENT=${{ steps.iterations.outputs.current_round }}
-          NEXT=$((CURRENT + 1))
-          gh pr edit ${{ github.event.pull_request.number }} \
-            --remove-label "ai-review-round-$CURRENT" \
-            --add-label "ai-review-round-$NEXT"
-        env:
-          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
-
-  # ── Job 3: Auto-merge when Opus approves ────────────────────────────────────
-  auto-merge:
-    runs-on: ubuntu-latest
-    if: |
-      github.event_name == 'pull_request_review' &&
-      github.event.review.state == 'approved' &&
-      contains(github.event.pull_request.labels.*.name, 'ai-task')
-    permissions:
-      contents: write
-      pull-requests: write
-
-    steps:
-      - name: Enable auto-merge (squash)
-        run: |
-          gh pr merge ${{ github.event.pull_request.number }} \
-            --squash \
-            --auto \
-            --delete-branch
         env:
           GH_TOKEN: ${{ secrets.PAT_TOKEN }}
